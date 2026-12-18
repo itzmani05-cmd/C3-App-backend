@@ -9,7 +9,9 @@ const express=require('express');
 const cors=require('cors');
 const compression=require('compression');
 const rateLimit = require('express-rate-limit');
+const mongoose=require('mongoose');
 const connectDB=require('./config/db');
+const requestId = require('./utils/requestId');
 const { buildCorsOptions } = require('./utils/cors');
 
 const authRoutes=require('./routes/auth.routes');
@@ -29,6 +31,7 @@ connectDB();
 
 app.set('trust proxy', 1);
 
+app.use(requestId);
 app.use(compression());
 app.use(cors(buildCorsOptions()));
 app.use(express.json());
@@ -46,6 +49,17 @@ app.get('/api/test', (_req, res) => {
   res.json({ status: 'ok' });
 });
 
+// Reports whether the database is reachable (503 if not), so an uptime monitor can both detect an outage and keep
+// the free-tier host awake by pinging this URL every few minutes.
+app.get('/api/health', (_req, res) => {
+  const dbReady = mongoose.connection.readyState === 1;
+  res.status(dbReady ? 200 : 503).json({
+    status: dbReady ? 'OK' : 'DEGRADED',
+    database: dbReady ? 'connected' : 'disconnected',
+    uptimeSeconds: Math.round(process.uptime())
+  });
+});
+
 app.use('/api/auth',authRoutes);
 app.use('/api/quiz',quizRoutes);
 app.use('/api/content',contentRoutes);
@@ -55,6 +69,16 @@ app.use('/api/daily-challenge',dailyChallengeRoutes);
 app.use('/api/notifications',notificationRoutes);
 app.use('/api/feedback',feedbackRoutes);
 app.use('/api/bookmarks',bookmarkRoutes);
+app.use('/api/internal',require('./routes/internal.routes'));
+
+// Anything that slips past a controller's own try/catch ends here instead of leaking a stack trace.
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  if (err.type === 'entity.too.large') return res.status(413).json({ message: 'Request is too large.' });
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ message: 'Invalid JSON in request body.' });
+  console.error(`[${req.id}] Unhandled error:`, err);
+  res.status(500).json({ message: 'Server error' });
+});
 
 const REMINDER_SWEEP_INTERVAL_MS = 15 * 60 * 1000;
 let reminderSweepRunning = false;

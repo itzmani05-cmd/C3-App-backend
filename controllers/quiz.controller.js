@@ -411,7 +411,7 @@ exports.submitQuiz = async (req, res) => {
           selectedNumericalAnswer = ans.selectedNumericalAnswer;
         }
 
-        isCorrect = isNumericalAnswerCorrect(selectedNumericalAnswer, getNumericalAnswer(rawQuestion));
+        isCorrect = isNumericalAnswerCorrect(selectedNumericalAnswer, getNumericalAnswer(rawQuestion), rawQuestion.answerMin, rawQuestion.answerMax);
       } else {
         if (ans && typeof ans.selectedOptionIndex === "number") {
           selectedIndex = ans.selectedOptionIndex;
@@ -576,7 +576,7 @@ exports.submitQuiz = async (req, res) => {
   } catch (err) {
     console.error("SUBMIT QUIZ ERROR:", err);
     res.status(500).json({
-      message: "Internal server error during submission. " + (err.message || "")
+      message: "Internal server error during submission. Please try again."
     });
   }
 };

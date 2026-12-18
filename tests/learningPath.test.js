@@ -67,7 +67,7 @@ test("one student's progress never leaks into another's path through the shared 
   Progress.find = () => ({ lean: async () => [] });
   const fresh = await getLearningPathForUser(id());
 
-  const unlocked = (path) => path.lessons.map((lesson) => lesson.isUnlocked);
+  const unlocked = (path) => path.lessons.map((lesson) => lesson.isSequentiallyUnlocked);
   assert.deepEqual(unlocked(withProgress), [true, true], 'clearing lesson A unlocks lesson B');
   assert.deepEqual(unlocked(fresh), [true, false], 'a new student only has the first lesson open');
   assert.equal(withProgress.lessons[0].bestScore, 90);
@@ -81,7 +81,7 @@ test('different exams are cached separately', async () => {
   assert.equal(counters.unit.count, 2);
 });
 
-const unlockedOf = (path) => path.lessons.map((lesson) => lesson.isUnlocked);
+const unlockedOf = (path) => path.lessons.map((lesson) => lesson.isSequentiallyUnlocked);
 
 test('a lesson with no questions at all does not block the next lesson', async () => {
   setup([], { quizRows: [{ _id: { topicId, subtopicId: lessonB }, count: 10 }] });
@@ -118,4 +118,10 @@ test('practising most of a lesson that has practice questions but no quiz clears
 test('without question counts the old rules apply', () => {
   const tree = { units: [], lessons: [{ key: 'topic:a', unitId: 'u' }, { key: 'topic:b', unitId: 'u' }] };
   assert.deepEqual(unlockedOf(applyProgressToTree(tree, [], null)), [true, false]);
+});
+
+test('every lesson is open to a new student', async () => {
+  setup([]);
+  const path = await getLearningPathForUser(id());
+  assert.deepEqual(path.lessons.map((lesson) => lesson.isUnlocked), [true, true]);
 });

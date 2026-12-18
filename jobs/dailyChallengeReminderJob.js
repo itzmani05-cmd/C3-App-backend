@@ -1,6 +1,7 @@
 const DailyChallenge = require('../models/DailyChallenge');
 const DailyChallengeProgress = require('../models/DailyChallengeProgress');
 const User = require('../models/User');
+const { buildStudentFilter } = require('../services/dailyChallengeNotifier');
 const { computeRevealState, maybeCreateReminders } = require('../utils/dailyChallengeHelpers');
 
 async function runDailyChallengeReminderSweep() {
@@ -11,9 +12,7 @@ async function runDailyChallengeReminderSweep() {
   if (revealStateBase.expired) return;
 
   const students = await User.find({
-    role: { $in: ['student', 'Student'] },
-    isActive: { $ne: false },
-    status: { $nin: ['inactive', 'blocked'] },
+    ...buildStudentFilter(challenge),
     expoPushToken: { $exists: true, $ne: null, $nin: ['', null] },
   })
     .select('_id expoPushToken')

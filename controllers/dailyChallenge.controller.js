@@ -6,6 +6,7 @@ const Topic = require('../models/Topic');
 const Unit = require('../models/Unit');
 const Question = require('../models/Question');
 const User = require('../models/User');
+const { buildStudentFilter } = require('../services/dailyChallengeNotifier');
 const {
   getMaxAttempts,
   REQUIRED_QUESTION_COUNT,
@@ -110,10 +111,18 @@ exports.getToday = async (req, res) => {
 
     const streaks = await computeStreak(userId);
 
-    const requester = await User.findById(userId).select('expoPushToken').lean();
-    maybeCreateReminders(challenge, userId, revealState, requester?.expoPushToken).catch((err) =>
-      console.error('Reminder creation error:', err)
-    );
+    // Reminders go only to active students enrolled in the challenge's exam (same audience as the publish
+    // notification). Other users still get the challenge itself, just no reminder notifications.
+    if (mongoose.Types.ObjectId.isValid(userId)) {
+      const requester = await User.findOne({ _id: userId, ...buildStudentFilter(challenge) })
+        .select('expoPushToken')
+        .lean();
+      if (requester) {
+        maybeCreateReminders(challenge, userId, revealState, requester.expoPushToken).catch((err) =>
+          console.error('Reminder creation error:', err)
+        );
+      }
+    }
 
     res.json({ challenge: buildChallengeView(challenge, progress, latestAttempt, streaks) });
   } catch (err) {

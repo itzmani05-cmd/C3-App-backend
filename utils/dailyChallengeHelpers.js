@@ -154,7 +154,7 @@ function scoreAgainstSnapshot(questionSnapshot, submittedResponses) {
         selectedNumericalAnswer = submitted.selectedNumericalAnswer;
       }
 
-      isCorrect = isNumericalAnswerCorrect(selectedNumericalAnswer, q.numericalAnswer);
+      isCorrect = isNumericalAnswerCorrect(selectedNumericalAnswer, q.numericalAnswer, q.answerMin, q.answerMax);
     } else {
       if (submitted && typeof submitted.selectedOptionIndex === 'number') {
         selectedOptionIndex = submitted.selectedOptionIndex;

@@ -36,6 +36,16 @@ test('numerical answers compare by value, ignoring formatting', () => {
   assert.equal(isNumericalAnswerCorrect('12', '13'), false);
 });
 
+test('a numerical question with a range accepts anything inside it, ends included', () => {
+  assert.equal(isNumericalAnswerCorrect('89', '90', 89, 91), true);
+  assert.equal(isNumericalAnswerCorrect('90.5', '90', 89, 91), true);
+  assert.equal(isNumericalAnswerCorrect('91', '90', 89, 91), true);
+  assert.equal(isNumericalAnswerCorrect('88.9', '90', 89, 91), false);
+  assert.equal(isNumericalAnswerCorrect('91.1', '90', 89, 91), false);
+  assert.equal(isNumericalAnswerCorrect('90', '90', null, null), true);
+  assert.equal(isNumericalAnswerCorrect('90.5', '90', null, null), false);
+});
+
 test('non-numeric answers compare case-insensitively; blanks never match', () => {
   assert.equal(isNumericalAnswerCorrect('Paris', 'paris'), true);
   assert.equal(isNumericalAnswerCorrect('', ''), false);

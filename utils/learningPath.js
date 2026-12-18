@@ -187,7 +187,8 @@ function applyProgressToTree(contentTree, progressDocs = [], practice = null) {
       isFirstInUnit ||
       Boolean((previousLesson?.isCleared || previousLesson?.isEmpty) && previousLesson?.isSequentiallyUnlocked);
 
-    const isUnlocked = isSequentiallyUnlocked || isCleared;
+    // Every lesson is open from the start; the sequential state is still reported for anything that wants the order.
+    const isUnlocked = true;
 
     const lessonState = {
       ...lesson,

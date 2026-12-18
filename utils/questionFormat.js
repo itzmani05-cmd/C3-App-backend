@@ -115,13 +115,17 @@ function getNumericalAnswer(question) {
   return correctAnswer == null ? '' : String(correctAnswer).trim();
 }
 
-function isNumericalAnswerCorrect(submitted, correct) {
+function isNumericalAnswerCorrect(submitted, correct, min, max) {
   const a = String(submitted == null ? '' : submitted).trim();
   const b = String(correct == null ? '' : correct).trim();
   if (!a || !b) return false;
 
   const numA = Number(a);
   const numB = Number(b);
+  // A question with an accepted range takes anything inside it, ends included.
+  if (Number.isFinite(numA) && typeof min === 'number' && typeof max === 'number' && min <= max) {
+    return numA >= min && numA <= max;
+  }
   if (Number.isFinite(numA) && Number.isFinite(numB)) {
     return numA === numB;
   }

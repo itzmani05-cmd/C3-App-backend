@@ -12,6 +12,8 @@ const questionSchema = new mongoose.Schema({
   optionImages: mongoose.Schema.Types.Mixed,
   correctAnswer: mongoose.Schema.Types.Mixed,
   correct_answer: String,
+  answerMin: Number,
+  answerMax: Number,
   explanation: String,
   explanationImage: String,
   status: String,

@@ -11,6 +11,8 @@ const questionSnapshotSchema = new mongoose.Schema({
   correctOptionIndex: Number,
   correctOptionIndexes: [Number],
   numericalAnswer: String,
+  answerMin: { type: Number, default: null },
+  answerMax: { type: Number, default: null },
   explanation: String,
   explanationImage: String,
   topicId: mongoose.Schema.Types.ObjectId,
