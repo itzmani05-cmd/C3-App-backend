@@ -11,7 +11,7 @@ const NOTIFICATION_TYPES = {
   course_new: { category: 'course', dataKeys: ['courseId', 'moduleId'] },
   material_new: { category: 'material', dataKeys: ['materialId', 'topicId'] },
 
-  announcement: { category: 'announcement', dataKeys: ['announcementId'] },
+  announcement: { category: 'announcement', dataKeys: ['announcementId', 'testId'] },
   important_announcement: { category: 'announcement', dataKeys: ['announcementId'] },
   trainer_message: { category: 'message', dataKeys: ['messageId', 'trainerId'] },
   project_update: { category: 'project', dataKeys: ['projectId'] },

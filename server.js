@@ -23,6 +23,7 @@ const dailyChallengeRoutes=require('./routes/dailyChallenge.routes');
 const notificationRoutes=require('./routes/notification.routes');
 const feedbackRoutes=require('./routes/feedback.routes');
 const bookmarkRoutes=require('./routes/bookmark.routes');
+const testResultRoutes=require('./routes/testResult.routes');
 const { runDailyChallengeReminderSweep } = require('./jobs/dailyChallengeReminderJob');
 const { runPushOutboxSweep, runPushReceiptSweep } = require('./services/notification.service');
 
@@ -69,6 +70,7 @@ app.use('/api/daily-challenge',dailyChallengeRoutes);
 app.use('/api/notifications',notificationRoutes);
 app.use('/api/feedback',feedbackRoutes);
 app.use('/api/bookmarks',bookmarkRoutes);
+app.use('/api/test-results',testResultRoutes);
 app.use('/api/internal',require('./routes/internal.routes'));
 
 // Anything that slips past a controller's own try/catch ends here instead of leaking a stack trace.

@@ -13,6 +13,11 @@ function buildAudienceFilter(audience) {
     if (!audience.examId || !mongoose.Types.ObjectId.isValid(audience.examId)) return null;
     return buildStudentFilter({ examId: audience.examId });
   }
+  // A missing or empty list must reach nobody, never everyone.
+  if (audience && audience.type === 'students') {
+    if (!audience.userIds?.length) return null;
+    return { ...buildStudentFilter({}), _id: { $in: audience.userIds } };
+  }
   return buildStudentFilter({});
 }
 
@@ -31,7 +36,7 @@ async function notifyAnnouncementPublished(announcementId) {
   if (announcement.status !== 'published') return { error: `announcement is ${announcement.status}, not published` };
 
   const filter = buildAudienceFilter(announcement.audience);
-  if (!filter) return { error: 'announcement has no valid exam audience' };
+  if (!filter) return { error: 'announcement has no valid audience' };
 
   const students = await User.find(filter).select('_id expoPushToken').lean();
 
@@ -46,7 +51,7 @@ async function notifyAnnouncementPublished(announcementId) {
           title: announcement.title,
           body: announcement.message,
           dedupeKey: `announcement:${announcement._id}`,
-          data: { announcementId: announcement._id },
+          data: { announcementId: announcement._id, ...(announcement.audience?.testId && { testId: announcement.audience.testId }) },
           pushToken: s.expoPushToken || null,
         })
       )

@@ -29,7 +29,8 @@ router.post('/daily-challenges/:id/notify', requireInternalKey, async (req, res)
   }
 });
 
-router.post('/announcements/:id/notify', requireInternalKey, async (req, res) => {
+// 'notify-students' is the same send; the website uses it for listed students so older servers reject it.
+router.post(['/announcements/:id/notify', '/announcements/:id/notify-students'], requireInternalKey, async (req, res) => {
   try {
     const result = await notifyAnnouncementPublished(req.params.id);
     if (result.error) return res.status(400).json({ message: result.error });

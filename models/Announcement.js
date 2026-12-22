@@ -6,8 +6,10 @@ const announcementSchema = new mongoose.Schema(
     title: String,
     message: String,
     audience: {
-      type: { type: String, enum: ['all', 'exam'] },
+      type: { type: String, enum: ['all', 'exam', 'students'] },
       examId: mongoose.Schema.Types.ObjectId,
+      userIds: { type: [mongoose.Schema.Types.ObjectId], default: undefined },
+      testId: mongoose.Schema.Types.ObjectId,
     },
     status: { type: String, enum: ['published', 'inactive'] },
     notifyStatus: String,

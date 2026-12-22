@@ -88,6 +88,18 @@ test('exam audience reaches only that exam, not other exams', async () => {
   assert.equal((await notifyAnnouncementPublished(ann._id)).created, 1);
 });
 
+test('listed students audience reaches only those students', async () => {
+  ann.audience = { type: 'students', userIds: [users[1]._id, users[2]._id] };
+  const r = await notifyAnnouncementPublished(ann._id);
+  assert.equal(r.created, 1); // users[2] is inactive
+  assert.equal(String(sent[0].userId), String(users[1]._id));
+
+  sent.length = 0;
+  ann.audience = { type: 'students', userIds: [] };
+  assert.ok((await notifyAnnouncementPublished(ann._id)).error);
+  assert.equal(sent.length, 0);
+});
+
 test('sending twice creates no duplicates', async () => {
   await notifyAnnouncementPublished(ann._id);
   const again = await notifyAnnouncementPublished(ann._id);
