@@ -24,11 +24,17 @@ const {
   computeStreaksForUsers,
   computeLeaderboardPoints,
 } = require('../utils/dailyChallengeHelpers');
+const { scopeExamIds } = require('../utils/examScope');
 
 const LEADERBOARD_LIMIT = 50;
 
 function getRequestUserId(req) {
   return req.userId || req.headers.userid;
+}
+
+async function getScopedExamIds(userId, requestedId) {
+  const user = await User.findById(userId).select('examIds').lean();
+  return scopeExamIds(user?.examIds || [], requestedId);
 }
 
 function buildChallengeView(challenge, progress, latestAttempt, streaks = {}) {
@@ -72,11 +78,9 @@ exports.getToday = async (req, res) => {
     const userId = getRequestUserId(req);
     if (!userId) return res.status(401).json({ message: 'User not authenticated' });
 
-    const { examId } = req.query;
+    const examIds = await getScopedExamIds(userId, req.query.examId);
     const challengeFilter = { status: 'published' };
-    if (examId && mongoose.Types.ObjectId.isValid(examId)) {
-      challengeFilter.examId = examId;
-    }
+    if (examIds.length) challengeFilter.examId = { $in: examIds };
 
     const challenge = await DailyChallenge.findOne(challengeFilter)
       .sort({ publishedAt: -1 })
@@ -740,12 +744,22 @@ exports.getLeaderboard = async (req, res) => {
     const userId = getRequestUserId(req);
     if (!userId) return res.status(401).json({ message: 'User not authenticated' });
 
-    const participantIds = await DailyChallengeProgress.distinct('userId', { attemptsSubmitted: { $gte: 1 } });
+    // Students are ranked only against others of the same exam, on that exam's challenges.
+    const examIds = await getScopedExamIds(userId, req.query.examId);
+    const participantFilter = { attemptsSubmitted: { $gte: 1 } };
+    if (examIds.length) {
+      participantFilter.challengeId = { $in: await DailyChallenge.distinct('_id', { examId: { $in: examIds } }) };
+    }
+
+    let participantIds = await DailyChallengeProgress.distinct('userId', participantFilter);
+    if (examIds.length && participantIds.length) {
+      participantIds = await User.distinct('_id', { _id: { $in: participantIds }, examIds: { $in: examIds } });
+    }
     if (!participantIds.length) {
       return res.json({ leaderboard: [], me: null });
     }
 
-    const pointsByUserId = await computeLeaderboardPoints(participantIds);
+    const pointsByUserId = await computeLeaderboardPoints(participantIds, examIds);
     const ranked = participantIds
       .map((id) => {
         const points = pointsByUserId.get(String(id)) || { totalPoints: 0, challengesCompleted: 0 };

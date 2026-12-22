@@ -358,11 +358,15 @@ async function computeStreaksForUsers(userIds) {
 
 const MISSED_DAY_PENALTY = 10;
 
-async function computeLeaderboardPoints(userIds) {
+async function computeLeaderboardPoints(userIds, examIds = []) {
   const uniqueUserIds = [...new Set(userIds.map((id) => String(id)))];
   const pointsByUserId = new Map(uniqueUserIds.map((id) => [id, { totalPoints: 0, challengesCompleted: 0 }]));
 
-  const challenges = await DailyChallenge.find({ status: { $in: LISTED_CHALLENGE_STATUSES } })
+  // Another exam's challenges must not count, or each one would cost the missed-day penalty.
+  const challengeFilter = { status: { $in: LISTED_CHALLENGE_STATUSES } };
+  if (examIds.length) challengeFilter.examId = { $in: examIds };
+
+  const challenges = await DailyChallenge.find(challengeFilter)
     .select('_id publishedAt')
     .lean();
   if (!challenges.length) return pointsByUserId;
