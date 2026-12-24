@@ -2,8 +2,8 @@ const mongoose = require('mongoose');
 const DailyChallenge = require('../models/DailyChallenge');
 const User = require('../models/User');
 const { sendNotification } = require('./notification.service');
+const { questionCountLabel } = require('../utils/dailyChallengeHelpers');
 
-const REQUIRED_QUESTION_COUNT = 5;
 const CONCURRENCY = 20;
 
 // Active students who should hear about this challenge: enrolled in its exam when it has one.
@@ -42,7 +42,7 @@ async function notifyChallengePublished(challengeId) {
           userId: s._id,
           type: 'daily_challenge_published',
           title: '🔔 New C3 Daily Challenge',
-          body: `Today's Daily Challenge is now available. ${REQUIRED_QUESTION_COUNT} questions, ${maxAttempts} attempts.`,
+          body: `Today's Daily Challenge is now available. ${questionCountLabel(challenge)}, ${maxAttempts} attempts.`,
           dailyChallengeId: challenge._id,
           data: { dailyChallengeId: challenge._id },
           pushToken: s.expoPushToken || null,

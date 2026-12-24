@@ -11,7 +11,11 @@ function getMaxAttempts(challenge) {
     ? challenge.maxAttempts
     : DEFAULT_MAX_ATTEMPTS;
 }
-const REQUIRED_QUESTION_COUNT = 5;
+// The admin picks how many questions each challenge has.
+const questionCountLabel = (challenge) => {
+  const n = challenge.questionSnapshot?.length || 0;
+  return `${n} ${n === 1 ? 'question' : 'questions'}`;
+};
 const REMINDER_AFTER_MS = 24 * 60 * 60 * 1000;
 const ENDING_SOON_WINDOW_MS = 12 * 60 * 60 * 1000;
 
@@ -209,7 +213,7 @@ async function maybeCreateReminders(challenge, userId, revealState, pushToken) {
       userId,
       type: 'daily_challenge_published',
       title: '🔔 New C3 Daily Challenge',
-      message: `Today's Daily Challenge is now available. ${REQUIRED_QUESTION_COUNT} questions, ${getMaxAttempts(challenge)} attempts.`,
+      message: `Today's Daily Challenge is now available. ${questionCountLabel(challenge)}, ${getMaxAttempts(challenge)} attempts.`,
       dailyChallengeId: challenge._id,
       pushToken,
     });
@@ -220,7 +224,7 @@ async function maybeCreateReminders(challenge, userId, revealState, pushToken) {
       userId,
       type: 'daily_challenge_reminder',
       title: '⏰ Daily Challenge Reminder',
-      message: "You still have time to complete today's 5 questions.",
+      message: `You still have time to complete today's ${questionCountLabel(challenge)}.`,
       dailyChallengeId: challenge._id,
       pushToken,
     });
@@ -418,7 +422,7 @@ async function computeLeaderboardPoints(userIds, examIds = []) {
 module.exports = {
   LISTED_CHALLENGE_STATUSES,
   getMaxAttempts,
-  REQUIRED_QUESTION_COUNT,
+  questionCountLabel,
   AttemptLimitError,
   stripForAttempt,
   revealForAttempt,

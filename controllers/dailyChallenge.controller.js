@@ -9,7 +9,6 @@ const User = require('../models/User');
 const { buildStudentFilter } = require('../services/dailyChallengeNotifier');
 const {
   getMaxAttempts,
-  REQUIRED_QUESTION_COUNT,
   AttemptLimitError,
   stripForAttempt,
   revealForAttempt,
@@ -437,7 +436,12 @@ exports.getProgressSummary = async (req, res) => {
     const completed = progresses.filter((p) => (p.attemptsSubmitted || 0) >= 1);
 
     const challengesCompleted = completed.length;
-    const questionsAnswered = challengesCompleted * REQUIRED_QUESTION_COUNT;
+    // Challenges differ in length, so count the questions each completed one really had.
+    const sizes = await DailyChallenge.aggregate([
+      { $match: { _id: { $in: completed.map((p) => p.challengeId) } } },
+      { $project: { size: { $size: { $ifNull: ['$questionSnapshot', []] } } } },
+    ]);
+    const questionsAnswered = sizes.reduce((sum, c) => sum + c.size, 0);
     const correctAnswers = completed.reduce((sum, p) => sum + (p.bestScore || 0), 0);
     const accuracy = questionsAnswered ? (correctAnswers / questionsAnswered) * 100 : 0;
     const averageScore = challengesCompleted ? correctAnswers / challengesCompleted : 0;
@@ -452,7 +456,7 @@ exports.getProgressSummary = async (req, res) => {
       accuracy,
       averageScore,
       bestScore,
-      questionsPerChallenge: REQUIRED_QUESTION_COUNT,
+      questionsPerChallenge: challengesCompleted ? Math.round((questionsAnswered / challengesCompleted) * 10) / 10 : 0,
       currentStreak,
       longestStreak,
       overallStreak,
